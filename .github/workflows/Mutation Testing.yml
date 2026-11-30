@@ -48,6 +48,8 @@ jobs:
             throw 'The discovered test project must match the existing explicit selection exactly.'
           }
           $configuration.'stryker-config'.PSObject.Properties.Remove('test-projects')
+          # Solution mode also rejects dashboard project names; retain both local report formats instead.
+          $configuration.'stryker-config'.PSObject.Properties.Remove('project-info')
           $configuration | ConvertTo-Json -Depth 20 | Set-Content 'stryker-validation-config.json'
           $PSNativeCommandUseErrorActionPreference = $false
           dotnet tool run dotnet-stryker `
@@ -58,7 +60,7 @@ jobs:
             --concurrency 1 `
             --verbosity trace `
             --log-to-file `
-            --reporter dashboard --reporter html --reporter progress --reporter json 2>&1 |
+            --reporter html --reporter progress --reporter json 2>&1 |
             Tee-Object -FilePath (Join-Path $outputPath 'console.log')
           $rawExitCode = $LASTEXITCODE
           Set-Content -Path (Join-Path $outputPath 'raw-exit-code.txt') -Value $rawExitCode
