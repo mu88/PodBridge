@@ -23,21 +23,59 @@ jobs:
           global-json-file: global.json
 
       - name: Restore tools
-        run: dotnet tool restore
+        run: |
+          dotnet tool restore
+          dotnet tool list --local
 
       - name: Build
         run: dotnet build
 
       - name: Run mutation testing
+        shell: pwsh
         env:
           STRYKER_DASHBOARD_API_KEY: ${{ secrets.STRYKER_DASHBOARD_API_KEY }}
         run: |
-          dotnet tool run dotnet-stryker \
-            --dashboard-api-key "$STRYKER_DASHBOARD_API_KEY" \
-            --version "${{ github.ref_name }}" \
-            --output ${{ runner.temp }}/Stryker/
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $outputPath = Join-Path $env:RUNNER_TEMP 'Stryker'
+          New-Item -ItemType Directory -Path $outputPath -Force | Out-Null
+          $PSNativeCommandUseErrorActionPreference = $false
+          dotnet tool run dotnet-stryker `
+            --dashboard-api-key "$env:STRYKER_DASHBOARD_API_KEY" `
+            --version "${{ github.ref_name }}" `
+            --output $outputPath `
+            --concurrency 1 `
+            --verbosity trace `
+            --log-to-file `
+            --reporter dashboard --reporter html --reporter progress --reporter json 2>&1 |
+            Tee-Object -FilePath (Join-Path $outputPath 'console.log')
+          $rawExitCode = $LASTEXITCODE
+          Set-Content -Path (Join-Path $outputPath 'raw-exit-code.txt') -Value $rawExitCode
+          Write-Host "Stryker raw exit code: $rawExitCode"
+          exit $rawExitCode
+
+      - name: Redact diagnostic artifacts
+        if: always()
+        shell: pwsh
+        env:
+          STRYKER_DASHBOARD_API_KEY: ${{ secrets.STRYKER_DASHBOARD_API_KEY }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $outputPath = Join-Path $env:RUNNER_TEMP 'Stryker'
+          if (Test-Path $outputPath) {
+            Get-ChildItem $outputPath -Recurse -File |
+              Where-Object Extension -In '.log', '.txt', '.json', '.html', '.xml' |
+              ForEach-Object {
+                $content = Get-Content $_.FullName -Raw
+                if (-not [string]::IsNullOrEmpty($env:STRYKER_DASHBOARD_API_KEY)) {
+                  $content = $content.Replace($env:STRYKER_DASHBOARD_API_KEY, '[REDACTED]')
+                }
+                Set-Content $_.FullName -Value $content -NoNewline
+              }
+          }
 
       - name: Archive mutation testing results
+        if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: mutation-testing-report
