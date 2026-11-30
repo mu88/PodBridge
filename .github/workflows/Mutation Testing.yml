@@ -52,15 +52,18 @@ jobs:
           $configuration.'stryker-config'.PSObject.Properties.Remove('project-info')
           $configuration | ConvertTo-Json -Depth 20 | Set-Content 'stryker-validation-config.json'
           $PSNativeCommandUseErrorActionPreference = $false
-          dotnet tool run dotnet-stryker `
-            --config-file stryker-validation-config.json `
-            --dashboard-api-key "$env:STRYKER_DASHBOARD_API_KEY" `
-            --version "${{ github.ref_name }}" `
-            --output $outputPath `
-            --concurrency 1 `
-            --verbosity trace `
-            --log-to-file `
-            --reporter html --reporter progress --reporter json 2>&1 |
+          $arguments = @(
+            'tool', 'run', 'dotnet-stryker',
+            '--config-file', 'stryker-validation-config.json',
+            '--dashboard-api-key', $env:STRYKER_DASHBOARD_API_KEY,
+            '--version', '${{ github.ref_name }}',
+            '--output', $outputPath,
+            '--concurrency', '1',
+            '--verbosity', 'trace',
+            '--log-to-file',
+            '--reporter', 'html', '--reporter', 'progress', '--reporter', 'json'
+          )
+          dotnet @arguments 2>&1 |
             Tee-Object -FilePath (Join-Path $outputPath 'console.log')
           $rawExitCode = $LASTEXITCODE
           Set-Content -Path (Join-Path $outputPath 'raw-exit-code.txt') -Value $rawExitCode
