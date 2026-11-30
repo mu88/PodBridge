@@ -1,18 +1,12 @@
 {
   "stryker-config": {
     "solution": "PodBridge.slnx",
-    "test-projects": [
-      "tests/Tests/Tests.csproj"
-    ],
     "test-case-filter": "TestCategory!=System",
     "reporters": [
-      "dashboard",
       "html",
-      "progress"
+      "progress",
+      "json"
     ],
-    "project-info": {
-      "name": "github.com/mu88/PodBridge"
-    },
     "mutate": [
       "!**/Program.cs",
       "!**/Migrations/**/*.cs"
