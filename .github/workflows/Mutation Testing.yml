@@ -39,8 +39,19 @@ jobs:
           $PSNativeCommandUseErrorActionPreference = $true
           $outputPath = Join-Path $env:RUNNER_TEMP 'Stryker'
           New-Item -ItemType Directory -Path $outputPath -Force | Out-Null
+          # Solution mode discovers the same single test project; 5.2 rejects the redundant explicit selection.
+          [xml]$solution = Get-Content 'PodBridge.slnx' -Raw
+          $testProjects = @($solution.Solution.Project | Where-Object Path -Like 'tests/*' | ForEach-Object Path)
+          $configuration = Get-Content 'stryker-config.json' -Raw | ConvertFrom-Json
+          $explicitTestProjects = @($configuration.'stryker-config'.'test-projects')
+          if ($testProjects.Count -ne 1 -or $explicitTestProjects.Count -ne 1 -or $testProjects[0] -ne $explicitTestProjects[0]) {
+            throw 'The discovered test project must match the existing explicit selection exactly.'
+          }
+          $configuration.'stryker-config'.PSObject.Properties.Remove('test-projects')
+          $configuration | ConvertTo-Json -Depth 20 | Set-Content 'stryker-validation-config.json'
           $PSNativeCommandUseErrorActionPreference = $false
           dotnet tool run dotnet-stryker `
+            --config-file stryker-validation-config.json `
             --dashboard-api-key "$env:STRYKER_DASHBOARD_API_KEY" `
             --version "${{ github.ref_name }}" `
             --output $outputPath `
