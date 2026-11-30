@@ -59,6 +59,27 @@ public sealed class RateLimitingTests
     }
 
     [Test]
+    public async Task GetPodcasts_WithoutAuth_When_AuthEnabled_CountsRejectedRequestsTowardsRateLimit()
+    {
+        // Arrange
+        await using var factory = new TestWebApplicationFactory(
+            rateLimitingPermitLimit: 1,
+            rateLimitingWindowMinutes: 60,
+            authEnabled: true,
+            authUsername: "testuser",
+            authPassword: "testpass");
+        using var client = factory.CreateClient();
+
+        // Act
+        using var unauthenticatedResponse = await client.GetAsync("/api/podcasts");
+        using var rateLimitedResponse = await client.GetAsync("/api/podcasts");
+
+        // Assert
+        unauthenticatedResponse.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        rateLimitedResponse.StatusCode.Should().Be(HttpStatusCode.TooManyRequests);
+    }
+
+    [Test]
     public async Task GetLogin_ExceedingAuthRateLimit_StillReturns200()
     {
         // Arrange - GET requests to /login (initial page view, browser refresh, redirect back after
