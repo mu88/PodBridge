@@ -2,6 +2,23 @@
 
 All notable changes to this project will be documented in this file. See [versionize](https://github.com/versionize/versionize) for commit guidelines.
 
+<a name="2.0.1"></a>
+## [2.0.1](https://www.github.com/mu88/PodBridge/releases/tag/2.0.1) (2026-12-10)
+
+### 🐛 Bug Fixes
+
+* keep Razor component types resolvable for Stryker ([48c973f](https://www.github.com/mu88/PodBridge/commit/48c973fed6900e51f7a9ba5e4ee7af1c83497218))
+* update .NET SDK and runtime patches ([8bff1d9](https://www.github.com/mu88/PodBridge/commit/8bff1d9ec077ea57829fee6d73e3afd437a1f265))
+* upgrade Stryker and retire Razor compatibility code ([0c81345](https://www.github.com/mu88/PodBridge/commit/0c81345428370dbbad98a5985c340436fc6bfdc9))
+
+### ✅ Tests
+
+* enforce rate limits for rejected authenticated API requests ([562d364](https://www.github.com/mu88/PodBridge/commit/562d3640eb1040b19fa5a3402981c91f18eb00d8))
+
+### 🔧 Chores
+
+* **deps:** update dependency dotnet-sonarscanner to v12.1.0 ([1f9e9e6](https://www.github.com/mu88/PodBridge/commit/1f9e9e6523b636f07bfb97e39d8dea1d2836dd2f))
+
 <a name="2.0.0"></a>
 ## [2.0.0](https://www.github.com/mu88/PodBridge/releases/tag/2.0.0) (2026-11-26)
 
